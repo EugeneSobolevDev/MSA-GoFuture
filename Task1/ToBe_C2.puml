@@ -1,0 +1,192 @@
+@startuml Container_Diagram_Full_Infrastructure
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(passenger, "Пассажир", "Заказывает поездки")
+Person(driver, "Водитель", "Принимает заказы и получает выплаты")
+Person(manager, "Корпоративный менеджер", "Управляет счетами")
+Person(accountant, "Бухгалтер", "Контролирует выплаты")
+Person(dev_engineer, "Разработчик", "Разрабатывает новые функции")
+Person(sre_engineer, "SRE инженер", "Мониторит и поддерживает систему")
+
+System_Boundary(go_future_system, "GoFuture Platform") {
+    ' ### КЛИЕНТСКИЕ ПРИЛОЖЕНИЯ ###
+    Container(web_passenger, "Пассажирское приложение", "iOS/Android/Huawei", "Интерфейс для пассажиров")
+    Container(web_driver, "Водительское приложение", "iOS/Android/Huawei", "Интерфейс для водителей")
+    Container(web_portal, "Корпоративный веб-портал", "Web Application", "Управление заказами")
+    Container(admin_portal, "Админ-панель", "Web Application", "Управление выплатами")
+
+    ' ### BFF СЕРВИСЫ ###
+    Container(bff_passenger, "BFF для пассажиров", "Django App")
+    Container(bff_corporate, "BFF для корпоративных клиентов", "Django App")
+
+    ' ### СЕРВИСЫ ###
+    Container(app_booking, "Сервис бронирования", "Django App", "Управление заказами")
+    Container(app_pricing, "Сервис расчета стоимости", "Django App", "Расчет стоимости поездок")
+    Container(app_driver, "Сервис водителей", "Django App", "Создает/отменяет заказы, назначает/снимает водителя, показывает историю заказов и выплат")
+    Container(app_geo, "Сервис геопоиска", "Django App", "Геопоиск водителей и маршрутизация")
+    Container(app_payments, "Сервис платежей", "Django App", "Обработка платежей")
+    Container(app_payouts, "Сервис выплат", "Django App", "Выплаты водителям")
+    Container(app_notifications, "Сервис уведомлений", "Django App", "Отправка уведомлений")
+    Container(app_fraud, "Сервис фрод-мониторинга", "Django App", "Мониторинг мошенничества")
+
+    ' ### БАЗЫ ДАННЫХ ###
+    ContainerDb(db_booking, "БД бронирований", "PostgreSQL", "Хранит данные о заказах")
+    ContainerDb(db_driver_orders, "БД поездок водителей", "PostgreSQL", "Хранит данные о поездках водителей")
+    ContainerDb(db_payments, "БД платежей", "PostgreSQL RDS", "Хранит состояние платежей")
+    ContainerDb(db_cache, "In-memory кеш", "Redis", "Кеширование данных")
+    ContainerDb(db_search, "Поисковый индекс", "Elasticsearch", "Геопоиск водителей")
+    ContainerDb(db_pricing, "БД цен", "PostgreSQL", "Хранит правила рассчёта цены на поездки")
+    ContainerDb(db_fraud, "БД фрод-реплика платежей", "PostgreSQL", "Хранит реплику данных о платежах")
+    ContainerDb(db_payouts, "БД выплат", "PostgreSQL", "Хранит данные о выплатах водителям")
+
+    ' ### ОЧЕРЕДИ ###
+    ContainerQueue(kafka_bookings, "Bookings Topic", "Apache Kafka", "Обработка асинхронных событий бронирований")
+    ContainerQueue(kafka_drivers, "Drivers Topic", "Apache Kafka", "Обработка асинхронных событий водителей")
+    ContainerQueue(kafka_payments, "Payments Topic", "Apache Kafka", "Репликация платежей для фрод-мониторинга")
+
+    ' ### МОНИТОРИНГ И OBSERVABILITY ###
+    Container(monitoring, "Prometheus", "Monitoring System", "Сбор метрик и мониторинг")
+    Container(grafana, "Grafana", "Dashboard System", "Визуализация метрик и дашборды")
+    Container(loki, "Loki", "Log Aggregation", "Сбор и анализ логов")
+    Container(alert_manager, "Alertmanager", "Alert System", "Управление алертами")
+
+    ' ### CI/CD ИНФРАСТРУКТУРА ###
+    Container(jenkins, "Jenkins", "CI/CD Server", "Сборка и деплой монолита")
+    Container(artifact_repo, "Artifact Repository", "Docker Registry", "Хранение образов приложения")
+    Container(ci_worker, "CI/CD Workers", "VM/Containers", "Выполнение задач сборки и тестов")
+
+    ' ### АНАЛИТИЧЕСКАЯ ИНФРАСТРУКТУРА ###
+    Container(analytics_engine, "Analytics Engine", "Spark/Flink", "Обработка аналитических данных")
+    Container(analytics_db, "Analytics DB", "ClickHouse", "Хранение аналитических данных")
+    Container(datalens, "DataLens", "BI Tool", "Визуализация бизнес-метрик")
+}
+
+' ### ВНЕШНИЕ СИСТЕМЫ ###
+System_Ext(yandex_pay, "Яндекс Пэй", "Платёжный шлюз")
+System_Ext(yandex_maps, "Яндекс Карты", "Картографический сервис")
+System_Ext(fcm, "FCM", "Push-сервис Google")
+System_Ext(apns, "APNs", "Push-сервис Apple")
+System_Ext(huawei_push, "Huawei Push Kit", "Push-сервис Huawei")
+System_Ext(bank_api, "API Банка", "Банковские выплаты")
+
+' ### СВЯЗИ ПОЛЬЗОВАТЕЛЕЙ ###
+Rel(passenger, web_passenger, "Использует")
+Rel(driver, web_driver, "Использует")
+Rel(manager, web_portal, "Использует")
+Rel(accountant, admin_portal, "Использует")
+Rel(dev_engineer, jenkins, "Запускает сборки")
+Rel(sre_engineer, grafana, "Мониторит систему")
+Rel(sre_engineer, alert_manager, "Настраивает алерты")
+
+' ### СВЯЗИ FRONT ###
+Rel(web_passenger, bff_passenger, "HTTP/REST API")
+Rel(web_portal, bff_corporate, "HTTP/REST API")
+Rel(web_driver, app_driver, "HTTP/REST API")
+Rel(admin_portal, app_payouts, "HTTP/REST API")
+
+' ### БИЗНЕС-ЛОГИКА ###
+Rel(bff_passenger, app_booking, "gRPC")
+Rel(bff_corporate, app_booking, "gRPC")
+
+' ### BOOKING SERVICE
+Rel(app_booking, db_booking, "Хранение данных о заказах")
+Rel(app_booking, app_geo, "Расчет маршрута", "gRPC")
+Rel(app_booking, app_pricing, "Расчет стоимости", "gRPC")
+Rel(app_booking, app_fraud, "Проверка мошенничества", "gRPC")
+Rel(app_booking, app_payments, "Оплата заказа", "gRPC")
+Rel(app_booking, kafka_bookings, "BookingCreated, BookingCancelled, Refund", "Kafka")
+Rel(kafka_bookings, app_booking, "BookingCompleted", "Kafka")
+Rel(kafka_drivers, app_booking, "DriverAssigned, DriverUnassign", "Kafka")
+Rel(app_booking, db_cache, "Кеширование данных")
+
+' ### GEO SERVICE
+Rel(app_geo, db_search, "Геопоиск водителей, обновление местоположения водителей")
+Rel(app_geo, yandex_maps, "Расчет маршрута")
+Rel(kafka_drivers, app_geo, "DriverLocationUpdated", "Kafka")
+
+' ### PRICING SERVICE
+Rel(app_pricing, db_pricing, "Хранение/предоставление правил расчета стоимости")
+
+' ### DRIVER SERVICE
+Rel(app_driver, db_driver_orders, "Хранение данных о поездках водителей")
+Rel(kafka_bookings, app_driver, "BookingCreated, BookingCancelled")
+Rel(app_driver, app_payouts, "Выплата водителю", "gRPC")
+Rel(app_driver, kafka_drivers, "DriverAssigned, DriverUnassign, DriverLocationUpdated", "Kafka")
+Rel(app_driver, kafka_bookings, "BookingCompleted");
+
+' ### PAYMENTS SERVICE
+Rel(kafka_payments, app_payments, "Refund", "Kafka")
+Rel(app_payments, db_payments, "Хранение данных о платежах")
+Rel(app_payments, kafka_payments, "PaymentConfirmed, PaymentFailed", "Kafka")
+Rel(app_payments, yandex_pay, "Обработка платежей")
+
+' ### FRAUD SERVICE
+Rel(app_fraud, db_fraud, "Хранение реплики платежей")
+Rel(kafka_payments, app_fraud,"PaymentConfirmed, PaymentFailed")
+
+' ### NOTIFICATIONS SERVICE
+Rel(kafka_bookings, app_notifications, "BookingCreated, BookingCompleted", "Kafka")
+Rel(kafka_payments, app_notifications, "PaymentConfirmed, PaymentFailed", "Kafka")
+Rel(kafka_drivers, app_notifications, "DriverAssigned, DriverUnassign", "Kafka")
+Rel(app_notifications, fcm, "Отправка уведомлений")
+Rel(app_notifications, apns, "Отправка уведомлений")
+Rel(app_notifications, huawei_push, "Отправка уведомлений")
+
+' ### PAYOUTS SERVICE
+Rel(app_payouts, db_payouts, "Хранение данных о выплатах")
+Rel(kafka_bookings, app_payouts, "BookingCompleted, BookingCancelled", "Kafka")
+Rel(app_payouts, bank_api, "Выплаты водителям")
+
+'' ### МОНИТОРИНГ ### Связи между компонентами закомментированы для улучшения читаемости схемы
+'Rel(app_booking, monitoring, "Отправляет метрики", "Prometheus Metrics")
+'Rel(app_payouts, monitoring, "Отправляет метрики", "Prometheus Metrics")
+'Rel(app_driver, monitoring, "Отправляет метрики", "Prometheus Metrics")
+'Rel(app_payments, monitoring, "Отправляет метрики", "Prometheus Metrics")
+'Rel(app_fraud, monitoring, "Отправляет метрики", "Prometheus Metrics")
+'Rel(app_pricing, monitoring, "Отправляет метрики", "Prometheus Metrics")
+'Rel(app_geo, monitoring, "Отправляет метрики", "Prometheus Metrics")
+'Rel(app_notifications, monitoring, "Отправляет метрики", "Prometheus Metrics")
+'Rel(db_pricing, monitoring, "Метрики БД", "PostgreSQL Exporter")
+'Rel(db_booking, monitoring, "Метрики БД", "PostgreSQL Exporter")
+'Rel(db_driver_orders, monitoring, "Метрики БД", "PostgreSQL Exporter")
+'Rel(db_fraud, monitoring, "Метрики БД", "PostgreSQL Exporter")
+'Rel(db_payments, monitoring, "Метрики БД", "PostgreSQL Exporter")
+'Rel(db_payouts, monitoring, "Метрики БД", "PostgreSQL Exporter")
+'Rel(kafka_bookings, monitoring, "Метрики очередей", "JMX Exporter")
+'Rel(kafka_drivers, monitoring, "Метрики очередей", "JMX Exporter")
+'Rel(kafka_payments, monitoring, "Метрики очередей", "JMX Exporter")
+
+Rel(monitoring, grafana, "Предоставляет данные", "PromQL")
+Rel(monitoring, alert_manager, "Отправляет алерты", "Alert Rules")
+Rel(alert_manager, sre_engineer, "Отправляет уведомления", "Email/Slack/Pager")
+
+'' ### ЛОГИРОВАНИЕ ### Связи между компонентами закомментированы для улучшения читаемости схемы
+'Rel(app_booking, loki, "Отправляет логи", "Loki Logs")
+'Rel(app_notifications, loki, "Отправляет логи", "Loki Logs")
+'Rel(app_geo, loki, "Отправляет логи", "Loki Logs")
+'Rel(app_pricing, loki, "Отправляет логи", "Loki Logs")
+'Rel(app_fraud, loki, "Отправляет логи", "Loki Logs")
+'Rel(app_payments, loki, "Отправляет логи", "Loki Logs")
+'Rel(app_driver, loki, "Отправляет логи", "Loki Logs")
+'Rel(app_payments, loki, "Отправляет логи", "Loki Logs")
+'Rel(app_pricing, loki, "Отправляет логи", "Loki Logs")
+'Rel(app_payouts, loki, "Отправляет логи", "Loki Logs")
+
+'' ### CI/CD ### Связи между компонентами закомментированы для улучшения читаемости схемы
+'Rel(jenkins, ci_worker, "Запускает задачи", "SSH/API")
+'Rel(ci_worker, artifact_repo, "Пушит образы", "Docker Push")
+'Rel(jenkins, artifact_repo, "Деплоит образы", "Docker Pull")
+'Rel(ci_worker, app_booking, "Запускает тесты", "Test Execution")
+'Rel(ci_worker, app_driver, "Запускает тесты", "Test Execution")
+'Rel(ci_worker, app_payouts, "Запускает тесты", "Test Execution")
+
+' ### АНАЛИТИКА ###
+Rel(kafka_bookings, analytics_engine, "Отправляет события", "Kafka")
+Rel(kafka_payments, analytics_engine, "Отправляет события", "Kafka")
+Rel(kafka_drivers, analytics_engine, "Отправляет события", "Kafka")
+Rel(analytics_engine, analytics_db, "Записывает данные", "ETL Process")
+Rel(analytics_db,datalens, "Предоставляет данные", "SQL Queries")
+Rel(datalens, manager, "Бизнес-отчёты", "Dashboards")
+Rel(datalens, accountant, "Финансовые отчёты", "Dashboards")
+
+@enduml
