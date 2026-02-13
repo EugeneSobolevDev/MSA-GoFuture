@@ -94,7 +94,7 @@ Rel(app_booking, app_geo, "Расчет маршрута", "gRPC")
 Rel(app_booking, app_pricing, "Расчет стоимости", "gRPC")
 Rel(app_booking, app_fraud, "Проверка мошенничества", "gRPC")
 Rel(app_booking, app_payments, "Оплата заказа", "gRPC")
-Rel(app_booking, kafka_bookings, "BookingCreated, BookingCancelled, Refund", "Kafka")
+Rel(app_booking, kafka_bookings, "BookingCreated, BookingCancelled, BookingExpired, PaymentRefund", "Kafka")
 Rel(kafka_bookings, app_booking, "BookingCompleted", "Kafka")
 Rel(kafka_drivers, app_booking, "DriverAssigned, DriverUnassign", "Kafka")
 Rel(app_booking, db_cache, "Кеширование данных")
@@ -102,20 +102,20 @@ Rel(app_booking, db_cache, "Кеширование данных")
 ' ### GEO SERVICE
 Rel(app_geo, db_search, "Геопоиск водителей, обновление местоположения водителей")
 Rel(app_geo, yandex_maps, "Расчет маршрута")
-Rel(kafka_drivers, app_geo, "DriverLocationUpdated", "Kafka")
+Rel(kafka_drivers, app_geo, "DriverLocationUpdated, DriverOffline, DriverOnline", "Kafka")
 
 ' ### PRICING SERVICE
 Rel(app_pricing, db_pricing, "Хранение/предоставление правил расчета стоимости")
 
 ' ### DRIVER SERVICE
 Rel(app_driver, db_driver_orders, "Хранение данных о поездках водителей")
-Rel(kafka_bookings, app_driver, "BookingCreated, BookingCancelled")
+Rel(kafka_bookings, app_driver, "BookingCreated, BookingExpired, BookingCancelled")
 Rel(app_driver, app_payouts, "Выплата водителю", "gRPC")
-Rel(app_driver, kafka_drivers, "DriverAssigned, DriverUnassign, DriverLocationUpdated", "Kafka")
+Rel(app_driver, kafka_drivers, "DriverAssigned, DriverUnassign, DriverLocationUpdated, DriverOffline, DriverOnline", "Kafka")
 Rel(app_driver, kafka_bookings, "BookingCompleted");
 
 ' ### PAYMENTS SERVICE
-Rel(kafka_payments, app_payments, "Refund", "Kafka")
+Rel(kafka_payments, app_payments, "PaymentRefund", "Kafka")
 Rel(app_payments, db_payments, "Хранение данных о платежах")
 Rel(app_payments, kafka_payments, "PaymentConfirmed, PaymentFailed", "Kafka")
 Rel(app_payments, yandex_pay, "Обработка платежей")
