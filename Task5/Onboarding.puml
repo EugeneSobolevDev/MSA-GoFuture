@@ -1,0 +1,22 @@
+@startuml C3_Onboarding
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Container(tenant_mgr, "Tenant Management Service")
+Container(iam, "IAM / SSO")
+Container(config, "Config Service")
+Container(db_manager, "DB Manager")
+Container(monitoring, "Monitoring System")
+
+Component(api, "Onboarding API")
+Component(provision, "Onboarding API")
+Component(validator, "Validation Module")
+
+Rel(tenant_mgr, api, "CreateTenant")
+Rel(api, validator, "Validate data")
+Rel(api, provision, "Provision tenant")
+
+Rel(provision, iam, "Создает роли")
+Rel(provision, db_manager, "Создает схему БД")
+Rel(provision, config, "Создает конфигурацию")
+Rel(provision, monitoring, "Регистрирует в мониторинге")
+@enduml
