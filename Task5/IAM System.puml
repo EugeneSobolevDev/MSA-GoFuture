@@ -1,0 +1,48 @@
+@startuml C2_Multitenant_Platform
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(partner_admin, "Администратор партнёра")
+Person(partner_user, "Пользователь партнёра")
+Person(platform_admin, "Администратор платформы")
+
+System_Boundary(gofuture, "GoFuture Platform") {
+
+    Container(api_gateway, "API Gateway", "Kong / Nginx", "Маршрутизация, rate-limit, auth")
+    Container(iam, "IAM Service", "Keycloak", "Аутентификация и роли")
+    Container(tenant_mgr, "Tenant Management Service", "Django", "Онбординг партнёров")
+    Container(config_service, "Tenant Config Service", "Django", "Настройка функций")
+    Container(monitoring, "Monitoring Stack", "Prometheus + Grafana", "Мониторинг")
+    Container(logging, "Log Platform", "ELK", "Логи")
+
+    Container(app_booking, "Booking Service", "Django")
+    Container(app_payments, "Payments Service", "Django")
+    Container(app_driver, "Driver Service", "Django")
+
+    ContainerDb(tenant_db1, "Tenant DB A", "PostgreSQL", "Партнёр A")
+    ContainerDb(tenant_db2, "Tenant DB B", "PostgreSQL", "Партнёр B")
+
+}
+
+Rel(partner_user, api_gateway, "REST API")
+Rel(partner_admin, api_gateway, "REST API")
+Rel(platform_admin, tenant_mgr, "REST API")
+
+Rel(api_gateway, iam, "OAuth2 / OIDC")
+Rel(api_gateway, app_booking, "gRPC")
+Rel(api_gateway, app_payments, "gRPC")
+Rel(api_gateway, app_driver, "gRPC")
+
+Rel(app_booking, tenant_db1, "TenantID")
+Rel(app_booking, tenant_db2, "TenantID")
+
+Rel(tenant_mgr, iam, "Create tenants/roles")
+Rel(tenant_mgr, config_service, "Provision configs")
+
+Rel(app_booking, monitoring, "Metrics")
+Rel(app_payments, monitoring, "Metrics")
+Rel(app_driver, monitoring, "Metrics")
+
+Rel(app_booking, logging, "Logs")
+Rel(app_payments, logging, "Logs")
+Rel(app_driver, logging, "Logs")
+@enduml

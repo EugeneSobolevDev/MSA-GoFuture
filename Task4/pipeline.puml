@@ -1,0 +1,54 @@
+@startuml C4_Pipeline
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(data_scientist, "Data Scientist", "Обучает ML-модели")
+Person(data_engineer, "Data Engineer", "Управляет пайплайном")
+Person(analyst, "Business Analyst", "Анализирует метрики и дашборды")
+
+System_Boundary(system, "GoFuture Data Platform") {
+
+  System_Boundary(services, "Microservices") {
+    Container(booking, "Booking Service", "Backend", "Упревление заказами")
+    Container(driver, "Driver Service", "Backend", "Водители, доступность, заказы")
+    Container(geo, "Geo Service", "Backend", "Гео маршрутизация и поиск водителей")
+    Container(pricing, "Pricing Service", "Backend", "Ценообразование")
+    Container(payments, "Payments Service", "Backend", "Клиентские платежи")
+    Container(payouts, "Payouts Service", "Backend", "Выплаты водителям")
+    Container(fraud, "Fraud Service", "Backend", "Детектирование мошенничества")
+    Container(notification, "Notification Service", "Backend", "Уведомления")
+  }
+
+  Container(kafka, "Kafka Cluster", "Event Streaming", "Событийная шина")
+
+  System_Boundary(data_processing, "Data Platform") {
+    Container(stream, "Stream Processing", "Flink", "Процессинг потоков")
+    Container(datalake, "Data Lake", "Iceberg", "Хранилище сырых данных")
+    Container(dwh, "Data Warehouse", "ClickHouse", "Аналитическое хранилище")
+    Container(featurestore, "Feature Store", "ML Storage", "ML фичи")
+    Container(ml, "ML Platform", "Kubeflow", "ML обучение")
+    Container(bi, "BI Platform", "Power BI", "Дашборды, отчеты")
+  }
+}
+
+Rel(booking, kafka, "Publishes events")
+Rel(driver, kafka, "Publishes events")
+Rel(geo, kafka, "Publishes events")
+Rel(pricing, kafka, "Publishes events")
+Rel(payments, kafka, "Publishes events")
+Rel(payouts, kafka, "Publishes events")
+Rel(fraud, kafka, "Publishes events")
+Rel(notification, kafka, "Publishes events")
+Rel(kafka, stream, "Consumes streams")
+Rel(stream, datalake, "Writes raw/processed data")
+Rel(stream, featurestore, "Builds ML features")
+Rel(datalake, dwh, "ETL/ELT")
+Rel(dwh, bi, "Analytics queries")
+Rel(featurestore, ml, "Training / Inference data")
+Rel(ml, pricing, "Pricing models")
+Rel(ml, fraud, "Fraud models")
+
+Rel(data_scientist, ml, "ML models")
+Rel(data_engineer, dwh, "Data queries")
+Rel(analyst, bi, "Dashboards")
+
+@enduml
